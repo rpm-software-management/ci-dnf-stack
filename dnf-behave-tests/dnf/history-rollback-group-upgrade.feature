@@ -191,11 +191,10 @@ Scenario: Excluded package is remembered until next group install when rolling b
    Then the exit code is 0
     And Transaction is following
         | Action        | Package                                       |
-        | group-install | DNF-CI-RollbackTestGroup1                     |
         | install-group | TestGroup1PackageC-0:1.0-1.x86_64             |
     And History is following
         | Id     | Command                                              | Action        | Altered   |
-        | 6      | group install DNF-CI-RollbackTestGroup1              | Install       | 2         |
+        | 6      | group install DNF-CI-RollbackTestGroup1              | Install       | 1         |
         | 5      | group upgrade DNF-CI-RollbackTestGroup1              | Upgrade       | 3         |
         | 4      | history rollback 2                                   | Downgrade     | 3         |
         | 3      | group upgrade DNF-CI-RollbackTestGroup1              | Upgrade       | 3         |
