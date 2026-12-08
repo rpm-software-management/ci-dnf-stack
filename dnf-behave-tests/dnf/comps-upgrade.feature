@@ -221,7 +221,6 @@ Scenario: Upgrade environment to new metadata and back - always install new grou
         | install-group | A-mandatory-0:1.0-1.x86_64         |
         | install-group | A-default-0:1.0-1.x86_64           |
         | install-group | A-conditional-true-0:1.0-1.x86_64  |
-        | group-install | A-group - repo#1                   |
         | env-upgrade   | AB-environment                     |
 
 
@@ -233,7 +232,6 @@ Scenario: Upgrade environment when there were excluded packages during installat
    Then the exit code is 0
     And Transaction is following
         | Action        | Package                            |
-        | group-install | A-group - repo#1                   |
         | env-install   | AB-environment                     |
    When I execute dnf with args "group upgrade AB-environment"
    Then the exit code is 0
