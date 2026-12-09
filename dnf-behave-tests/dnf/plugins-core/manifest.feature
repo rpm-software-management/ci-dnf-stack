@@ -585,6 +585,87 @@ Scenario: Download multiarch packages from per-arch manifests
         | {context.dnf.tempdir}/packages.manifest.ppc64/waldo-1.0-1.noarch.rpm        | file://{context.dnf.fixturesdir}/repos/manifest-multiarch/noarch/waldo-1.0-1.noarch.rpm         |
 
 
+Scenario: Download packages from the manifest when a checksum is incorrect or package is unavailable
+  Given I create and substitute file "/{context.dnf.tempdir}/packages.manifest.yaml" with
+    """
+    document: rpm-package-manifest
+    version: 0.2.3
+    data:
+      repositories:
+        - id: dnf-ci-fedora
+          baseurl: file://{context.dnf.fixturesdir}/repos/dnf-ci-fedora
+      packages:
+        x86_64:
+          - name: http-parser
+            repo_id: dnf-ci-fedora
+            location: x86_64/http-parser-2.4.0-1.fc29.x86_64.rpm
+            checksum: sha256:1111111111111111111111111111111111111111111111111111111111111111
+            size: 1
+            evr: 2.4.0-1.fc29
+          - name: non-existent
+            repo_id: dnf-ci-fedora
+            location: x86_64/non-existent-1.0-1.fc29.x86_64.rpm
+            checksum: sha256:1111111111111111111111111111111111111111111111111111111111111111
+            size: 1
+            evr: 1.0-1.fc29
+    """
+   When I execute dnf with args "manifest download"
+   Then the exit code is 1
+    And stderr contains "No package http-parser-2.4.0-1.fc29.x86_64 with checksum 1111111111111111111111111111111111111111111111111111111111111111 available."
+    And stderr contains "No package non-existent-1.0-1.fc29.x86_64 from repository dnf-ci-fedora available."
+
+
+Scenario: Download uses the repository from the manifest file and not from host
+  Given I create and substitute file "/{context.dnf.tempdir}/packages.manifest.yaml" with
+    """
+    document: rpm-package-manifest
+    version: 0.2.3
+    data:
+      repositories:
+        - id: manifest-only-repo
+          baseurl: file://{context.dnf.fixturesdir}/repos/miscellaneous
+      packages:
+        x86_64:
+          - name: dummy
+            repo_id: manifest-only-repo
+            location: x86_64/dummy-1.0-1.x86_64.rpm
+            size: 1
+            evr: 1:1.0-1
+    """
+    And I generate repodata for repository "miscellaneous"
+   When I execute dnf with args "manifest download"
+   Then the exit code is 0
+    And file sha256 checksums are following
+        | Path                                                            | sha256                                                                             |
+        | {context.dnf.tempdir}/packages.manifest/dummy-1.0-1.x86_64.rpm  | file://{context.dnf.fixturesdir}/repos/miscellaneous/x86_64/dummy-1.0-1.x86_64.rpm |
+
+
+Scenario: Download uses the repository from the manifest file and not from host even when the id matches
+Download prefers the manifest repository definition over a host repository with the same id
+  Given I create and substitute file "/{context.dnf.tempdir}/packages.manifest.yaml" with
+    """
+    document: rpm-package-manifest
+    version: 0.2.3
+    data:
+      repositories:
+        - id: dnf-ci-fedora
+          baseurl: file://{context.dnf.fixturesdir}/repos/miscellaneous
+      packages:
+        x86_64:
+          - name: dummy
+            repo_id: dnf-ci-fedora
+            location: x86_64/dummy-1.0-1.x86_64.rpm
+            size: 1
+            evr: 1:1.0-1
+    """
+    And I generate repodata for repository "miscellaneous"
+   When I execute dnf with args "manifest download"
+   Then the exit code is 0
+    And file sha256 checksums are following
+        | Path                                                            | sha256                                                                             |
+        | {context.dnf.tempdir}/packages.manifest/dummy-1.0-1.x86_64.rpm  | file://{context.dnf.fixturesdir}/repos/miscellaneous/x86_64/dummy-1.0-1.x86_64.rpm |
+
+
 Scenario: Install packages from the manifest
   Given I successfully execute dnf with args "manifest new abcde http-parser"
    When I execute dnf with args "manifest install"
@@ -594,3 +675,33 @@ Scenario: Install packages from the manifest
         | install       | abcde-0:2.9.2-1.fc29.noarch       |
         | install       | http-parser-0:2.4.0-1.fc29.x86_64 |
         | install       | wget-0:1.19.5-5.fc29.x86_64       |
+
+
+Scenario: Install packages from the manifest when a checksum is incorrect or package is unavailable
+  Given I create and substitute file "/{context.dnf.tempdir}/packages.manifest.yaml" with
+    """
+    document: rpm-package-manifest
+    version: 0.2.3
+    data:
+      repositories:
+        - id: dnf-ci-fedora
+          baseurl: file://{context.dnf.fixturesdir}/repos/dnf-ci-fedora
+      packages:
+        x86_64:
+          - name: http-parser
+            repo_id: dnf-ci-fedora
+            location: x86_64/http-parser-2.4.0-1.fc29.x86_64.rpm
+            checksum: sha256:1111111111111111111111111111111111111111111111111111111111111111
+            size: 1
+            evr: 2.4.0-1.fc29
+          - name: non-existent
+            repo_id: dnf-ci-fedora
+            location: x86_64/non-existent-1.0-1.fc29.x86_64.rpm
+            checksum: sha256:1111111111111111111111111111111111111111111111111111111111111111
+            size: 1
+            evr: 1.0-1.fc29
+    """
+   When I execute dnf with args "manifest install"
+   Then the exit code is 1
+    And stderr contains "No package http-parser-2.4.0-1.fc29.x86_64 with checksum 1111111111111111111111111111111111111111111111111111111111111111 available."
+    And stderr contains "No package non-existent-1.0-1.fc29.x86_64 from repository dnf-ci-fedora available."
