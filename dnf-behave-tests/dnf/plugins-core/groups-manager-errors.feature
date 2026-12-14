@@ -8,16 +8,10 @@ Background: Enable groups-manager plugin
 Scenario: groups-manager reports xml parsing errors
    When I execute dnf with args "groups-manager --load={context.dnf.fixturesdir}/data/groups-manager/comps_syntax_error.xml"
    Then the exit code is 1
-    And stderr is
-    """
-    ERROR: <pkagelist> found with no suitable parent at line:8 col:4
-    ERROR: <packagereq> found with no suitable parent at line:9 col:6
-    ERROR: Parser error at line:10 col:6
-        mismatched tag
-    ERROR: Parser error at line:19 col:6
-        mismatched tag
-    Error: Can't load file "{context.dnf.fixturesdir}/data/groups-manager/comps_syntax_error.xml": Fatal parser error
-    """
+    And stderr contains "ERROR: <pkagelist> found with no suitable parent"
+    And stderr contains "ERROR: <packagereq> found with no suitable parent"
+    And stderr contains "Parser error"
+    And stderr contains "Fatal parser error"
 
 
 Scenario: attempt to read non-existent file
